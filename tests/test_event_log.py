@@ -21,7 +21,6 @@ PHASE_ENDED = 3
 ACT = fastcatan.action
 TRADE_FIRST = ACT.TRADE_OPEN      # 278
 TRADE_LAST = ACT.TRADE_CANCEL     # 285
-RESPONSE_ACCEPT = 1
 
 
 # --- reference logger ------------------------------------------------------
@@ -29,8 +28,7 @@ RESPONSE_ACCEPT = 1
 # Builds the expected rows from per-env getters alone, following the recording
 # rules documented in README: pre-step context for everything except a game
 # end, which reports the finished game; a trade action counts as effective
-# exactly when its pre-step mask bit is set; and an accept the simulator
-# coerced into a decline is recorded as the decline that happened.
+# exactly when its pre-step mask bit is set.
 
 
 # Hot-path offsets, resolved once from the published layout.
@@ -168,8 +166,7 @@ class ReferenceLogger:
             event_type = ev.TRADE_CONFIRM
             partner = action - ACT.TRADE_CONFIRM_BASE
         else:
-            registered = self.batch.trade_response(i, pre["actor"])
-            event_type = (ev.TRADE_ACCEPT if registered == RESPONSE_ACCEPT
+            event_type = (ev.TRADE_ACCEPT if action == ACT.TRADE_ACCEPT
                           else ev.TRADE_DECLINE)
         row = list(pre["row"])
         put(row, "event_type", event_type)

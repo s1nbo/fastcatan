@@ -73,7 +73,9 @@ def test_trade_keeps_turn_owner_while_each_opponent_answers() -> None:
     for index, seat in enumerate(order):
         assert env.current_player == proposer, "the turn owner must not change during a trade"
         assert env.actor_to_act == seat, "opponents answer clockwise from the proposer"
-        assert sorted(env.legal_actions()) == [a.TRADE_ACCEPT, a.TRADE_DECLINE]
+        can_pay = env.player_resource(seat, want) > 0
+        assert sorted(env.legal_actions()) == (
+            [a.TRADE_ACCEPT, a.TRADE_DECLINE] if can_pay else [a.TRADE_DECLINE])
         assert env.state_view(seat)["legal_actions"] == env.legal_actions()
         assert env.state_view(proposer)["current_player"] == proposer
         env.step(a.TRADE_ACCEPT if index == 0 else a.TRADE_DECLINE)
@@ -90,3 +92,41 @@ def test_trade_keeps_turn_owner_while_each_opponent_answers() -> None:
         expected[give] -= sign
         expected[want] += sign
         assert [env.player_resource(seat, r) for r in range(5)] == expected
+
+
+def test_responder_who_cannot_pay_can_only_decline() -> None:
+    a = fastcatan.action
+
+    def next_seat_lacks_a_resource(env, legal):
+        responder = (env.current_player + 1) % 4
+        return any(
+            give != want and env.player_resource(responder, want) == 0
+            for give in range(5) if a.TRADE_ADD_GIVE_BASE + give in legal
+            for want in range(5)
+        )
+
+    env = find_state(next_seat_lacks_a_resource)
+    proposer = env.current_player
+    responder = (proposer + 1) % 4
+    give, want = next(
+        (give, want)
+        for give in range(5) if a.TRADE_ADD_GIVE_BASE + give in env.legal_actions()
+        for want in range(5)
+        if give != want and env.player_resource(responder, want) == 0
+    )
+
+    env.step(a.TRADE_ADD_GIVE_BASE + give)
+    env.step(a.TRADE_ADD_WANT_BASE + want)
+    env.step(a.TRADE_OPEN)
+
+    assert env.actor_to_act == responder
+    assert env.legal_actions() == [a.TRADE_DECLINE], "ACCEPT must be masked when the responder cannot pay"
+    assert env.state_view(responder)["legal_actions"] == [a.TRADE_DECLINE]
+
+    before = env.snapshot()
+    env.step(a.TRADE_ACCEPT)
+    assert env.snapshot() == before, "a masked ACCEPT must not register a response"
+
+    env.step(a.TRADE_DECLINE)
+    assert env.trade_response(responder) == 2  # declined
+    assert env.actor_to_act != responder

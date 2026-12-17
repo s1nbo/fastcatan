@@ -318,7 +318,7 @@ Event types are `log.GAME_START`, `log.GAME_END`, `log.ACTION`,
 `-1` marks a field this event type does not use. The layout is versioned by
 `EVENT_VERSION`.
 
-Four recording rules are worth stating exactly:
+Three recording rules are worth stating exactly:
 
 - **Context is read before the action runs.** A trade bundle only exists until
   `TRADE_CONFIRM` clears it, so `turn`, `actor`, `proposer`, `give`, `want`,
@@ -327,10 +327,6 @@ Four recording rules are worth stating exactly:
   victory points rather than 9.
 - **A trade action is recorded when its pre-step mask bit is set**, which is
   exactly when the simulator applies it.
-- **An accept the simulator could not honor is recorded as the decline that
-  happened.** A responder who cannot cover the requested bundle is forced to
-  decline; `event_type` reports `TRADE_DECLINE` while `action` keeps the
-  `TRADE_ACCEPT` the seat asked for.
 - **`LOG_ACTIONS` records every stepped action, mask-illegal ones included.**
   Those are strict no-ops, and replaying them is also a no-op. `NO_ACTION`
   slots record nothing.

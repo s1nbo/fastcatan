@@ -2,6 +2,15 @@
 
 All notable changes to FastCatan are documented here.
 
+## 2.2.4 - 2026-12-17
+
+### Fixed
+
+- `TRADE_ACCEPT` is no longer legal for a responder who cannot cover the
+  requested bundle; their only legal response is `TRADE_DECLINE`. Before, the
+  accept was in the mask and the engine silently turned it into a decline, so
+  the event log no longer rewrites such accepts as `TRADE_DECLINE`.
+
 ## 2.2.3 - 2026-11-03
 
 2.2.2 was never published; its changes ship here.

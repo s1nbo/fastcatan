@@ -76,10 +76,6 @@ struct PreStep {
     bool     legal;
 };
 
-// trade_response value for a seat that accepted (see state.hpp: 0 pending,
-// 1 accept, 2 decline, 3 the proposer's own slot).
-constexpr uint8_t TRADE_RESPONSE_ACCEPT = 1;
-
 // True when `action` is one of the player-trade actions whose effect
 // LOG_TRADES records. `legal` decides whether it took effect at all.
 inline bool is_trade_event(uint32_t action, bool legal) noexcept {
@@ -183,14 +179,10 @@ inline void log_step(BatchedEnv& env, uint32_t i, const PreStep& pre,
         type = EVENT_TRADE_CONFIRM;
         partner = int32_t(action - action::TRADE_CONFIRM_BASE);
     } else {
-        // ACCEPT / DECLINE. The simulator coerces an accept into a decline
-        // when the responder cannot cover the requested bundle, so the type
-        // comes from the response it actually registered; EV_ACTION keeps the
-        // action the seat asked for.
-        const uint8_t registered =
-            uint8_t((env.states[i].trade_response >> (2 * pre.actor)) & 0x3);
-        type = registered == TRADE_RESPONSE_ACCEPT ? EVENT_TRADE_ACCEPT
-                                                   : EVENT_TRADE_DECLINE;
+        // ACCEPT is legal only when the responder can cover the requested
+        // bundle, so a legal ACCEPT always registers as one.
+        type = action == action::TRADE_ACCEPT ? EVENT_TRADE_ACCEPT
+                                              : EVENT_TRADE_DECLINE;
     }
 
     if (int32_t* row = event_log_row(env.log, i)) {

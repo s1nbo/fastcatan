@@ -22,7 +22,7 @@ namespace catan {
     //    that each keeps their hand size; per-resource totals stay at
     //    19 - bank - pov's hand. Cards an open trade makes public are dealt
     //    first: the proposer keeps the offered bundle and every responder who
-    //    accepted keeps the requested bundle (the engine force-declines a
+    //    accepted keeps the requested bundle (ACCEPT is illegal for a
     //    responder who cannot pay, so an ACCEPT proves the cards are held).
     //  * Opponent development cards. The opponents' unplayed cards (held,
     //    bought this turn, victory points) and the deck are pooled and redealt

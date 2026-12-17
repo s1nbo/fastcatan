@@ -1044,27 +1044,27 @@ inline void handle_trade_open(GameState& s) noexcept {
     s.flag = Flag::TRADE_PENDING;
 }
 
-// Responder accept/decline. If they auto-fail validation (insufficient resources
-// for the requested bundle), force a decline to keep the protocol clean.
-inline void handle_trade_response(GameState& s, bool wanted_accept) noexcept {
+// A responder can accept only if they hold the whole requested bundle.
+inline bool responder_can_pay(const GameState& s, uint8_t pl) noexcept {
+    for (uint8_t r = 0; r < NUM_RESOURCES; ++r) {
+        if (s.player_resources[pl][r] < s.trade_want[r]) return false;
+    }
+    return true;
+}
+
+// Responder accept/decline. ACCEPT is masked out for a responder who cannot
+// cover the requested bundle, so they can only decline.
+inline void handle_trade_response(GameState& s, bool accept) noexcept {
     if (s.flag != Flag::TRADE_PENDING) return;
     uint8_t pl = actor_to_act(s);
     if (pl == s.trade_proposer) return;  // confirm phase
     if (get_tr(s.trade_response, pl) != TR_PENDING) return;
+    if (accept && !responder_can_pay(s, pl)) return;  // defense in depth
 
-    bool can_accept = wanted_accept;
-    if (can_accept) {
-        for (uint8_t r = 0; r < NUM_RESOURCES; ++r) {
-            if (s.player_resources[pl][r] < s.trade_want[r]) {
-                can_accept = false;
-                break;
-            }
-        }
-    }
     // actor_to_act moves on to the next pending responder, then back to the
     // proposer once everyone has answered.
     s.trade_response = set_tr(s.trade_response, pl,
-                               can_accept ? TR_ACCEPT : TR_DECLINE);
+                               accept ? TR_ACCEPT : TR_DECLINE);
 }
 
 inline void handle_trade_confirm(GameState& s, uint32_t action) noexcept {
@@ -1516,8 +1516,9 @@ static inline void recompute_full(const GameState& s,
                         }
                     }
                 } else {
-                    // Respond phase.
-                    set_bit(action::TRADE_ACCEPT);
+                    // Respond phase. ACCEPT only if the responder can pay.
+                    if (responder_can_pay(s, actor_to_act(s)))
+                        set_bit(action::TRADE_ACCEPT);
                     set_bit(action::TRADE_DECLINE);
                 }
                 break;

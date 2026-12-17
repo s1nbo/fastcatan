@@ -48,7 +48,6 @@ RES = ["brick", "lumber", "wool", "grain", "ore"]
 DEV = ["knight", "victory point", "road building", "year of plenty", "monopoly"]
 FLAG_PLACE_ROAD = 6
 FLAG_TRADE_PENDING = 7
-RESPONSE_DECLINE = 2
 
 
 def _jsonable(x: Any) -> Any:
@@ -225,9 +224,6 @@ def describe(action: int, before: dict, after: dict,
         return "trade", (f"opened a trade: gives {_bundle(trade['give'])} "
                          f"for {_bundle(trade['want'])}"), {}
     if action == ACT.TRADE_ACCEPT:
-        responses = (after["trade"] or {}).get("responses") or []
-        if actor < len(responses) and responses[actor] == RESPONSE_DECLINE:
-            return "trade", "tried to accept but cannot pay — declined", {}
         return "trade", "accepted the trade", {}
     if action == ACT.TRADE_DECLINE:
         return "trade", "declined the trade", {}
